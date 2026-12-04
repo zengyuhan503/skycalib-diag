@@ -1,0 +1,49 @@
+{
+  "name": "rgb_epipolar_production",
+  "version": "2026-12-01-insufficient-diagnosis",
+  "entrypoint": "evaluate_rgb_epipolar.py",
+  "python": ">=3.10",
+  "shutter_model": "global",
+  "threshold_option": "--threshold-px",
+  "default_pass_stat": "median-p95",
+  "source": "qcomcalib/scripts/evaluate_rgb_epipolar.py",
+  "layout_changes_only": [
+    "ROOT points to delivery directory",
+    "Default SDK path sdk/pycameramodel"
+  ],
+  "default_median_threshold_px": 1.0,
+  "default_p95_threshold_px": 1.5,
+  "max_controlled": false,
+  "threshold_options": [
+    "--median-threshold-px",
+    "--p95-threshold-px"
+  ],
+  "timing_reference": {
+    "mode": "automatic marked board detection, full HTML images",
+    "frames_attempted": 20,
+    "max_points_per_frame": 400,
+    "total_seconds_examples": [
+      48.38,
+      29.17
+    ],
+    "cpu": "Xeon Platinum 8358P",
+    "note": "Prior ~2.12 s applies only to CSV replay; not board extraction",
+    "historical_before_adaptive_scan": true
+  },
+  "default_correspondence_method": "marked_dot_board",
+  "uses_sift": false,
+  "detector_reference": "E6/dataset_analysis/camera_analysis_board.py (adapted; standalone implementation included)",
+  "default_visualization_frames": 3,
+  "scan_policy": {
+    "batch_size": 20,
+    "max_scan_frames": 0,
+    "target_valid_frames": 10,
+    "stop_depends_on_epipolar_error": false
+  },
+  "xml_annotation": {
+    "flag": "--annotate-calibration-xml",
+    "write_on": "PASS",
+    "include_thresholds": false,
+    "default_enabled": false
+  }
+}

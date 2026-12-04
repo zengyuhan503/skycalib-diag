@@ -1,0 +1,94 @@
+version: 1
+# 诊断点注册表（单一数据源）：UI 列表、调度、适用数据集过滤均以此为准
+groups:
+  - id: timing
+    name: 时间基准与时序
+  - id: integrity
+    name: 数据完整性
+  - id: quality
+    name: 图像质量
+  - id: geometry
+    name: 几何
+
+points:
+  - id: frame_drops
+    name: 丢帧三层分析
+    group: timing
+    script: diag_frame_drops.py
+    dataset_types: [qvr_dataset]
+    description: 时间戳断层 + nFrame 硬件帧序号跳号 + 文件数交叉，区分传感器丢帧/采集丢帧/拷贝丢失
+    related_codes: [P08, P09]
+
+  - id: time_alignment
+    name: 全相机时间对齐矩阵
+    group: timing
+    script: diag_time_alignment.py
+    dataset_types: [qvr_dataset]
+    description: 两两相位差矩阵、漂移曲线、可配对率、每相机 offset 建议
+    related_codes: [M117, M112]
+
+  - id: rgb_sync
+    name: RGB 同步根因判定
+    group: timing
+    script: diag_rgb_sync.py
+    dataset_types: [qvr_dataset]
+    description: 区分时钟基准偏移（可配 offset）与真实曝光异步（硬件问题）
+    related_codes: [M117, M116]
+
+  - id: imu_timing
+    name: IMU 时序健康
+    group: timing
+    script: diag_imu_timing.py
+    dataset_types: [qvr_dataset]
+    description: accel/gyro 断层定位、相机-IMU 时钟域重叠、开头静止段
+    related_codes: [M100, M112]
+
+  - id: exposure_health
+    name: AEC / 曝光健康
+    group: timing
+    script: diag_exposure_health.py
+    dataset_types: [qvr_dataset]
+    description: 曝光收敛、异常帧集合、iso 顶格告警
+    related_codes: [M117]
+
+  - id: integrity
+    name: 数据集体检
+    group: integrity
+    script: diag_integrity.py
+    dataset_types: [qvr_dataset]
+    description: MetaInfo 引用缺失、孤儿文件、PGM 校验、尺寸不符、负时间戳
+    related_codes: [P08, P09, P10, P11]
+
+  - id: e2_convert
+    name: E2 转换诊断
+    group: integrity
+    script: diag_e2_convert.py
+    dataset_types: [qvr_dataset]
+    description: 不跑真实转换，直接输出转换闸门拒绝原因（validate/preflight）
+    related_codes: [M02]
+    phase: 2  # 视频完整性（ffprobe）属第二期
+
+  - id: image_quality
+    name: 图像质量
+    group: quality
+    script: diag_image_quality.py
+    dataset_types: [qvr_dataset]
+    description: 黑帧/过曝/欠曝直方图，运动模糊 Laplacian 曲线
+    related_codes: [B01, M109]
+
+  - id: board_coverage
+    name: 标定板覆盖
+    group: quality
+    script: diag_board_coverage.py
+    dataset_types: [qvr_dataset]
+    description: 检测成功率曲线、apex 可见率、视野覆盖热力图
+    related_codes: [M109, M10, B01]
+
+  - id: epipolar
+    name: 极线检查（复验器）
+    group: geometry
+    script: diag_epipolar.py
+    dataset_types: [qvr_dataset]
+    description: 逐点极线误差、错误点集合、可视化；支持带 offset 复跑
+    related_codes: [M114, M115, M116, M117, M118]
+    requires_calibration: true

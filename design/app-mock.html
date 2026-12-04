@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>SkyCalib 诊断工具 — 应用界面设计图 v2（白底黑字极简）</title>
+<style>
+:root{
+  --bg:#ffffff;--panel:#fafafa;--line:#e5e7eb;--line2:#d1d5db;
+  --txt:#111827;--sub:#6b7280;--dim:#9ca3af;
+  --black:#111827;--blue:#2563eb;
+  --green:#16a34a;--green-bg:#f0fdf4;--green-line:#bbf7d0;
+  --amber:#d97706;--amber-bg:#fffbeb;--amber-line:#fde68a;
+  --red:#dc2626;--red-bg:#fef2f2;--red-line:#fecaca;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:13px/1.6 "Microsoft YaHei",-apple-system,system-ui,sans-serif;background:var(--bg);color:var(--txt);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+/* ── 顶栏 ── */
+.topbar{height:56px;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 24px;gap:16px;flex-shrink:0}
+.logo{font-size:14px;font-weight:600;letter-spacing:-0.01em;white-space:nowrap}
+.logo span{color:var(--dim);font-weight:400;font-size:11px;margin-left:8px}
+.dataset-pick{flex:1;display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;padding:6px 12px;background:var(--panel)}
+.dataset-pick .path{color:var(--txt);font-family:ui-monospace,Consolas,monospace;font-size:12px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dataset-pick .type{color:var(--green);background:var(--green-bg);border:1px solid var(--green-line);border-radius:999px;padding:1px 10px;font-size:11px;font-weight:500;white-space:nowrap}
+.btn{background:var(--black);color:#fff;border:none;border-radius:8px;padding:8px 18px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--sub);font-weight:400}
+.btn:disabled{background:#e5e7eb;color:var(--dim);cursor:not-allowed}
+/* ── 主体 ── */
+.main{flex:1;display:flex;min-height:0}
+/* 左：诊断点 */
+.left{width:300px;background:var(--bg);border-right:1px solid var(--line);overflow-y:auto;flex-shrink:0;padding:8px 0}
+.left h3{padding:10px 20px 4px;font-size:11px;color:var(--dim);font-weight:500;display:flex;justify-content:space-between}
+.left h3 a{color:var(--blue);text-decoration:none;font-weight:400;cursor:pointer}
+.group-label{padding:12px 20px 4px;font-size:11px;font-weight:600;color:var(--sub);letter-spacing:0.04em}
+.pt{display:flex;align-items:flex-start;gap:9px;padding:7px 20px;cursor:pointer}
+.pt:hover{background:var(--panel)}
+.pt input{margin-top:3px;accent-color:var(--black)}
+.pt .nm{flex:1}
+.pt .nm b{font-size:12.5px;font-weight:500}
+.pt .nm p{font-size:11px;color:var(--dim);margin-top:1px;line-height:1.4}
+.dot{width:7px;height:7px;border-radius:50%;background:#d1d5db;margin-top:6px;flex-shrink:0}
+.dot.pass{background:var(--green)}.dot.warn{background:var(--amber)}.dot.fail{background:var(--red)}.dot.run{background:var(--blue);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.3}}
+.pt.disabled{opacity:.4;cursor:not-allowed}
+/* 中：因果链 + 结果卡片 */
+.center{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--panel)}
+.chain{margin:16px 24px 0;padding:12px 18px;background:var(--bg);border:1px solid var(--amber-line);border-radius:8px;font-size:12px;color:var(--sub)}
+.chain b{color:var(--amber);font-weight:500}
+.chain .arrow{color:var(--dim);margin:0 5px}
+.chain a{color:var(--blue);text-decoration:none}
+.chain code{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:0 6px;font-size:11px;font-family:ui-monospace,Consolas,monospace}
+.results{flex:1;overflow-y:auto;padding:16px 24px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:16px 20px;margin-bottom:14px;border-left:2px solid #d1d5db}
+.card.pass{border-left-color:var(--green)}.card.warn{border-left-color:var(--amber)}.card.fail{border-left-color:var(--red)}
+.card .hd{display:flex;align-items:center;gap:10px}
+.card .hd b{font-size:14px;font-weight:600}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:500;padding:2px 10px;border-radius:999px;border:1px solid}
+.badge::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+.badge.pass{color:var(--green);background:var(--green-bg);border-color:var(--green-line)}
+.badge.warn{color:var(--amber);background:var(--amber-bg);border-color:var(--amber-line)}
+.badge.fail{color:var(--red);background:var(--red-bg);border-color:var(--red-line)}
+.badge.run{color:var(--blue);background:#eff6ff;border-color:#bfdbfe}
+.code{font-family:ui-monospace,Consolas,monospace;font-size:11px;background:var(--panel);border:1px solid var(--line);padding:1px 8px;border-radius:4px;color:var(--sub)}
+.card .hd .sp{flex:1}
+.report-btn{background:var(--black);color:#fff;border:none;border-radius:6px;padding:6px 14px;font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap}
+.card p.msg{margin-top:10px;font-size:13px;color:var(--txt)}
+.card p.sugg{margin-top:4px;font-size:12px;color:var(--sub)}
+.card p.sugg b{color:var(--amber);font-weight:500}
+.kpi{display:flex;gap:24px;margin-top:12px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--line)}
+.kpi .v{font-size:19px;font-weight:600;font-family:ui-monospace,Consolas,monospace;letter-spacing:-0.02em}
+.kpi .v small{font-size:11px;color:var(--dim);font-weight:400;margin-left:2px}
+.kpi .v.bad{color:var(--red)}.kpi .v.ok{color:var(--green)}
+.kpi .k{font-size:11px;color:var(--dim);margin-top:1px}
+.report-line{margin-top:10px;font-size:11px;color:var(--dim);line-height:1.5}
+.report-line b{color:var(--blue);font-weight:500;margin-right:6px}
+.link-hint{margin-top:6px;font-size:11.5px;color:var(--blue)}
+.statusbar{height:34px;background:var(--bg);border-top:1px solid var(--line);display:flex;align-items:center;padding:0 24px;gap:18px;font-size:11px;color:var(--sub);flex-shrink:0}
+.prog{width:140px;height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+.prog i{display:block;height:100%;width:60%;background:var(--black);border-radius:2px}
+.statusbar a{color:var(--blue);text-decoration:none}
+.statusbar .sep{color:var(--line2)}
+</style>
+
+<!-- ══════════ 顶栏 ══════════ -->
+<div class="topbar">
+  <div class="logo">SkyCalib Diag<span>原始数据集诊断工具 · v0.1 设计图</span></div>
+  <div class="dataset-pick">
+    <span class="path">J:\E6\极线检测\qvrdataset_M117_1</span>
+    <span class="type">qvrdataset · 2 个采集会话</span>
+    <button class="btn ghost" style="padding:4px 12px;font-size:12px">选择数据集…</button>
+  </div>
+  <button class="btn">运行所选（5）</button>
+  <button class="btn ghost">设置</button>
+</div>
+
+<div class="main">
+  <!-- ══════════ 左：诊断点注册表 ══════════ -->
+  <div class="left">
+    <h3>诊断点（12）<span><a>全选</a> · <a>反选</a></span></h3>
+
+    <div class="group-label">时间基准与时序</div>
+    <div class="pt"><input type="checkbox" checked><span class="dot pass"></span><div class="nm"><b>丢帧三层分析</b><p>时间戳断层 + nFrame 硬件帧序号跳号 + 文件数交叉，区分传感器丢帧/采集丢帧/拷贝丢失</p></div></div>
+    <div class="pt"><input type="checkbox" checked><span class="dot fail"></span><div class="nm"><b>全相机时间对齐矩阵</b><p>两两相位差矩阵、漂移曲线、可配对率、每相机 offset 建议</p></div></div>
+    <div class="pt"><input type="checkbox" checked><span class="dot run"></span><div class="nm"><b>RGB 同步根因判定</b><p>区分时钟基准偏移（可配 offset）与真实曝光异步（硬件问题）</p></div></div>
+    <div class="pt"><input type="checkbox"><span class="dot"></span><div class="nm"><b>IMU 时序健康</b><p>accel/gyro 断层定位、相机-IMU 时钟域重叠、开头静止段</p></div></div>
+    <div class="pt"><input type="checkbox"><span class="dot"></span><div class="nm"><b>AEC / 曝光健康</b><p>曝光收敛、异常帧集合、iso 顶格告警</p></div></div>
+
+    <div class="group-label">数据完整性</div>
+    <div class="pt"><input type="checkbox" checked><span class="dot warn"></span><div class="nm"><b>数据集体检</b><p>MetaInfo 引用缺失、孤儿文件、PGM 校验、尺寸不符、负时间戳</p></div></div>
+    <div class="pt disabled"><input type="checkbox" disabled><span class="dot"></span><div class="nm"><b>E2 转换诊断</b><p>视频类数据集 · 第二期</p></div></div>
+
+    <div class="group-label">图像质量</div>
+    <div class="pt"><input type="checkbox"><span class="dot"></span><div class="nm"><b>图像质量</b><p>黑帧/过曝/欠曝直方图，运动模糊 Laplacian 曲线</p></div></div>
+    <div class="pt"><input type="checkbox"><span class="dot"></span><div class="nm"><b>标定板覆盖</b><p>检测成功率曲线、apex 可见率、视野覆盖热力图</p></div></div>
+
+    <div class="group-label">几何</div>
+    <div class="pt"><input type="checkbox"><span class="dot"></span><div class="nm"><b>极线检查（复验器）</b><p>逐点极线误差、错误点集合、可视化；支持带 offset 复跑</p></div></div>
+  </div>
+
+  <!-- ══════════ 中：因果链 + 结果卡片 ══════════ -->
+  <div class="center">
+    <div class="chain">
+      <b>因果链</b>　对齐矩阵发现 rgb-left/right 恒定偏移 33.04ms
+      <span class="arrow">→</span>判定为<b>时钟基准偏移</b>（非硬件异步）
+      <span class="arrow">→</span>建议 <code>left_offset_ms=33.036</code>
+      <span class="arrow">→</span><a>带 offset 复跑极线验证</a>
+    </div>
+    <div class="results">
+
+      <div class="card fail">
+        <div class="hd"><b>全相机时间对齐矩阵</b><span class="badge fail">不通过</span><span class="code">TIMESTAMP_OFFSET_STABLE</span><span class="sp"></span><button class="report-btn">打开详细报告</button></div>
+        <p class="msg">rgb-left / rgb-right 相位差中位 33.04ms，全程恒定（启动瞬态已剔除），0/381 对满足 ≤1ms 配对。</p>
+        <p class="sugg"><b>建议</b>　rgb-left 时间轴偏早，配置 left_offset_ms=33.036 后复跑极线检查；若仍大面积超标，跑「RGB 同步根因判定」。</p>
+        <div class="kpi">
+          <div><div class="v bad">33.04<small>ms</small></div><div class="k">相位差中位</div></div>
+          <div><div class="v bad">0<small>/381</small></div><div class="k">可配对帧（≤1ms）</div></div>
+          <div><div class="v ok">0.00<small>ms</small></div><div class="k">漂移幅度</div></div>
+          <div><div class="v">33.036</div><div class="k">建议 left_offset_ms</div></div>
+        </div>
+        <div class="report-line"><b>详细报告</b>逐帧相位差曲线 · 漂移分段表 · 全部相机两两矩阵 · 381 帧完整配对明细 CSV · 判定阈值与实测对照</div>
+        <div class="link-hint">→ 建议继续：极线检查（带 offset 复跑） · RGB 同步根因判定</div>
+      </div>
+
+      <div class="card warn">
+        <div class="hd"><b>数据集体检</b><span class="badge warn">警告</span><span class="code">ORPHAN_FILES</span><span class="sp"></span><button class="report-btn">打开详细报告</button></div>
+        <p class="msg">Camera5（rgb-left）存在 1 个孤儿文件：磁盘 382 个图像，MetaInfo 仅登记 381 帧。</p>
+        <p class="sugg"><b>建议</b>　孤儿帧不参与时间配对，影响极小；如反复出现需检查采集端写盘逻辑。</p>
+        <div class="report-line"><b>详细报告</b>9 项体检清单逐项结果 · 孤儿文件清单 · MetaInfo 引用对照 · PGM 校验明细</div>
+      </div>
+
+      <div class="card pass">
+        <div class="hd"><b>丢帧三层分析</b><span class="badge pass">通过</span><span class="sp"></span><button class="report-btn">打开详细报告</button></div>
+        <p class="msg">4 路相机时间戳无断层、nFrame 无跳号、文件数与 MetaInfo 一致。采集间隔中位：RGB 132.19ms / tracking 66.67ms。</p>
+        <div class="report-line"><b>详细报告</b>每路相机三层检查结果 · 逐帧间隔曲线 · nFrame 连续序列 · 文件-MetaInfo 对照明细</div>
+      </div>
+
+      <div class="card" style="opacity:.55">
+        <div class="hd"><b>RGB 同步根因判定</b><span class="badge run">运行中</span><span class="sp"></span><span style="font-size:11px;color:var(--dim)">质心轨迹互相关计算中…</span></div>
+      </div>
+
+    </div>
+    <div class="statusbar">
+      <span>会话：21522823480.log（另有 22923666708.log 可切换）</span>
+      <span class="sep">·</span>
+      <div class="prog"><i></i></div>
+      <span>3/5 完成</span>
+      <span style="margin-left:auto">报告输出：reports\qvrdataset_M117_1_20261204_1200\</span>
+      <a>打开聚合报告</a>
+    </div>
+  </div>
+</div>
+</html>

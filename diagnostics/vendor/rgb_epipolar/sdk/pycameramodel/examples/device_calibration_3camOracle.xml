@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<DeviceConfiguration deviceUID="not_configured">
+    <Camera cam_name="trackingA" name="trackingA" id="0">
+        <Calibration size="640 400 " principal_point="319.89323 200.07492 " focal_length="289.74032 289.74032 " model="FISHEYE_4_PARAMETERS" radial_distortion="-0.0086134445 0.027839019 -0.023590745 0.0068792256 0 0 " distortion_limit="3.560000" undistortion_limit="1.306132" cover_model='GG_SPHERICAL_SHELL_COVER'>
+            <SphericalShell center='0.02 0.03 -0.114' radius='0.14' refractive_index='1.3' thickness='0.02' />
+        </Calibration>
+        <Rig translation="0 0 0 " rowMajorRotationMat="1 0 0 0 1 0 0 0 1 " />
+        <TimeAlignment delta="-0.000225" />
+        <CaptureDetails nativeSensorWidth="1280" nativeSensorHeight="800" cropL="0" cropR="0" cropT="0" cropB="0" binningH="1" binningV="1" />
+        <VignettingCorrection model="RADIAL_POLYNOMIAL" center="319.86808 200.09997 " normalizer="377.359245" coeffs="-1.5921619 1.0111403 -0.18895481 " />
+    </Camera>
+    <Camera cam_name="trackingB" name="trackingB" id="1">
+        <Calibration size="640 400 " principal_point="317.92788 196.37681 " focal_length="286.83235 286.83235 " model="FISHEYE_4_PARAMETERS" radial_distortion="-0.0043639674 -0.012945478 0.027127295 -0.010422187 0 0 " distortion_limit="4.040000" undistortion_limit="1.328160" />
+        <Rig translation="-0.11258191 -0.00038868206 -0.033245103 " rowMajorRotationMat="0.86091133 -0.0099656929 -0.50865742 0.010002463 0.99994643 -0.0026617627 0.5086567 -0.0027962855 0.86096489 " />
+        <TimeAlignment delta="-0.000225" />
+        <CaptureDetails nativeSensorWidth="1280" nativeSensorHeight="800" cropL="0" cropR="0" cropT="0" cropB="0" binningH="1" binningV="1" />
+        <VignettingCorrection model="RADIAL_POLYNOMIAL" center="317.50959 196.51684 " normalizer="377.359245" coeffs="-1.6921536 1.9571527 -1.0447174 " />
+    </Camera>
+    <Camera cam_name="rgb-left" name="rgb-left" id="2">
+        <Calibration size="3264 2448 " principal_point="1629.6117 1196.1036 " focal_length="1701.0433 1701.0433 " model="RADIAL_6_PARAMETERS" radial_distortion="-1.3807804 0.96076555 -0.094121138 -1.2956714 0.83815157 -0.01166042 " distortion_limit="1.740000" undistortion_limit="1.182062" />
+        <Rig translation="-0.058281925 0.004287544 -0.0024229027 " rowMajorRotationMat="0.96374567 -0.00083420593 -0.26682125 -0.012530148 0.99875036 -0.048380852 0.26652818 0.049970147 0.96253089 " />
+        <RollingShutter isRollingShutter="true" linetime="1.343e-05" />
+        <TimeAlignment delta="-0.000189" />
+        <CaptureDetails nativeSensorWidth="3264" nativeSensorHeight="2448" cropL="0" cropR="0" cropT="0" cropB="0" binningH="1" binningV="1" />
+        <VignettingCorrection model="RADIAL_POLYNOMIAL" center="1623.4609 1196.9001 " normalizer="2040.000000" coeffs="-1.4318122 1.2299511 -0.30884851 " />
+    </Camera>
+    <Camera cam_name="d-depth" name="d-depth" id="6"> <!-- Depth camera with no intrinsics -->
+        <Rig translation="0.054611464 -0.05150965 -0.037566677 " rowMajorRotationMat="-0.91862299 -0.068070647 0.38922768 -0.11178342 -0.90004024 -0.42122682 0.37899376 -0.43045784 0.81918849 " />
+        <TimeAlignment delta="-0.0035266189" />
+    </Camera>
+    <Image format="interleaved" />
+    <SFConfig>
+        <Stateinit ombc="-2.0783415 2.0958457 0.26510401 " tbc="0.0012431685 0.059630306 0.0029894756 " aBias="0.020642312 -0.038672436 -0.055896879 " wBias="0.0015915562 0.010329594 0.0034770939 " ka="9.080846e-05 0.0029034245 0.00015639579 " kg="0.0080441987 0.0016486509 0.0028084442 " na="-0.0016845934 -0.0049487453 -0.0039675562 " ng="-0.0042925705 0.0039825078 -0.00097633423 " ombg="-0.0033396523 0.00096966035 0.0042592892 " accelDelta="0.000000" delta="-0.000225" />
+    </SFConfig>
+</DeviceConfiguration>
+<!--Device ID not_configured
+Calibration time Wed, 15 Dec 2021 00:14:00 GMT
+VIOCalib build time OMNI-build-25394 Dec 14 2021 12:52:11
+
+***Pattern detection***
+Target detection results for camera trackingA target VIOCalib:
+Success 800/849 (94.2%)
+FailForNoApexCandidates 11/849 (1.3%)
+FailForNoApexCandidatesWithNeighbors 22/849 (2.6%)
+FailForMultipleApexCandidates 8/849 (0.9%)
+SecondPassSuccess 8/849 (0.9%)
+Target detection results for camera trackingB target VIOCalib:
+Success 800/841 (95.1%)
+FailForNoApexCandidates 10/841 (1.2%)
+FailForNoApexCandidatesWithNeighbors 23/841 (2.7%)
+FailForMultipleApexCandidates 4/841 (0.5%)
+SecondPassSuccess 4/841 (0.5%)
+Target detection results for camera rgb-left target VIOCalib:
+Success 639/1145 (55.8%)
+FailBecauseContourBuffFull 3/1145 (0.3%)
+FailForNoApexCandidates 4/1145 (0.3%)
+FailForNoApexCandidatesWithNeighbors 86/1145 (7.5%)
+FailForMultipleApexCandidates 173/1145 (15.1%)
+FailForNoIntermediateDots 7/1145 (0.6%)
+FailForTooFewDotsAssigned 3/1145 (0.3%)
+FailForTooManyAmbigAssignments 1/1145 (0.1%)
+FailForTooManyUnassignedDotsInsidePattern 98/1145 (8.6%)
+SecondPassSuccess 131/1145 (11.4%)
+
+
+***Pattern selection***
+trackingA-trackingB Remove redundant detections: Selected 340/1439 timestamps
+rgb-left Remove redundant detections: Selected 298/1439 timestamps
+
+
+***Intrinsic calibration***
+0/680 target prior estimations failed; 1903/401324 outlier dot detections removed (0.474180%)
+
+0/298 target prior estimations failed; 900/138759 outlier dot detections removed (0.648607%)
+
+Full-trackingB-AllIntrinsics 36153 constraints, 36495 vbles, 341 free vbles, 0.272384 pixels RMS residual. 
+Full-trackingA-AllIntrinsics 36079 constraints, 36421 vbles, 341 free vbles, 0.349297 pixels RMS residual. 
+Full-rgb-left-AllIntrinsics 29929 constraints, 30229 vbles, 299 free vbles, 2.023704 pixels RMS residual. 
+
+
+***Extrinsic/IMU calibration***
+Trajectory prior: 0/801 target prior estimations failed; 12857/940412 outlier dot detections removed (1.367167%)
+
+CalibrateIMU-robust-Trajectory-Extrinsics-Intrinsics-Full 237646 constraints, 239094 vbles, 2884 free vbles, 2.630873 pixels RMS residual. 
+trackingB after extrinsic optimization: Baseline (distance from reference camera): 0.118029m; angle from reference: 30.482298 degrees between principal axes; angle between rays through image center: 37.199044 degrees. 4.999644 pixels/degree.
+rgb-left after extrinsic optimization: Baseline (distance from reference camera): 0.058155m; angle from reference: 15.612954 degrees between principal axes; angle between rays through image center: 19.243398 degrees. 29.597104 pixels/degree.
+Full-Extrinsics+Intrinsics-Extrinsics 72230 constraints, 72575 vbles, 343 free vbles, 0.337641 pixels RMS residual. 
+trackingB after extrinsic optimization: Baseline (distance from reference camera): 0.116557m; angle from reference: 30.792885 degrees between principal axes; angle between rays through image center: 37.184430 degrees. 5.020415 pixels/degree.
+Trajectory prior: 0/801 target prior estimations failed; 4105/927555 outlier dot detections removed (0.442561%)
+
+CalibrateIMU-robust-Trajectory-Extrinsics-Intrinsics-Full 237178 constraints, 238626 vbles, 2884 free vbles, 0.971545 pixels RMS residual. 
+trackingB after extrinsic optimization: Baseline (distance from reference camera): 0.117389m; angle from reference: 30.580940 degrees between principal axes; angle between rays through image center: 37.177016 degrees. 5.006169 pixels/degree.
+rgb-left after extrinsic optimization: Baseline (distance from reference camera): 0.058490m; angle from reference: 15.737705 degrees between principal axes; angle between rays through image center: 19.192212 degrees. 29.688807 pixels/degree.
+Ombc/Tbc as (R | t) matrix:
+(-0.008285, -0.999965, 0.000802, 0.001243)
+(-0.968271, 0.008223, 0.249767, 0.059630)
+(-0.249765, 0.001293, -0.968306, 0.002989)
+
+
+
+***Pattern detection time 1196.378296s, calibration time 34.978439s, total 1231.356735s
+No IMU position validation
+noFlip-->

@@ -1,0 +1,30 @@
+{
+  "package": { "productName": "SkyCalib Diag", "version": "0.1.0" },
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build",
+    "devPath": "http://localhost:1420",
+    "distDir": "../dist"
+  },
+  "tauri": {
+    "bundle": {
+      "identifier": "com.skyworthxr.skycalib-diag",
+      "icon": [],
+      "resources": ["../repair_points.yaml", "../diagnostics"],
+      "deb": { "depends": {} }
+    },
+    "allowlist": {
+      "dialog": { "open": true },
+      "shell": { "open": true }
+    },
+    "windows": [
+      {
+        "title": "SkyCalib Diag · 原始数据集诊断工具",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1100,
+        "minHeight": 700
+      }
+    ]
+  }
+}
