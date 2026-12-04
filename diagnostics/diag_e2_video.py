@@ -59,7 +59,11 @@ def read_sensor_csv(path: Path):
 
 
 def probe_frame_count(video: Path):
-    """返回 (ok, nb_read_frames 或 None, 错误信息)。"""
+    """返回 (ok, nb_frames 或 None, 诊断详情)。
+
+    两级探测：先 -count_frames 实测解码帧数；输出 N/A（裸流/封装异常）时
+    退回 -show_entries 拿容器索引帧数与编码信息，并用 ffmpeg 空解码抓错误原文。
+    """
     cmd = ["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0",
            "-show_entries", "stream=nb_read_frames", "-of", "default=nw=1:nk=1", str(video)]
     try:
@@ -73,7 +77,29 @@ def probe_frame_count(video: Path):
     try:
         return True, int(proc.stdout.strip()), ""
     except ValueError:
-        return False, None, f"ffprobe 输出无法解析：{proc.stdout.strip()[:100]}"
+        pass
+    # N/A：退回容器索引 + 流信息
+    info = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0",
+         "-show_entries", "stream=codec_name,width,height,nb_frames,duration",
+         "-of", "json", str(video)],
+        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
+    try:
+        import json as _json
+        st = (_json.loads(info.stdout).get("streams") or [{}])[0]
+    except Exception:
+        st = {}
+    desc = (f"编码 {st.get('codec_name', '?')} {st.get('width', '?')}x{st.get('height', '?')}，"
+            f"容器索引帧数 {st.get('nb_frames', 'N/A')}，时长 {st.get('duration', 'N/A')}s")
+    if str(st.get("nb_frames", "")).isdigit():
+        return True, int(st["nb_frames"]), f"（注意：来自容器索引，未实测解码；{desc}）"
+    # 索引也没有：ffmpeg 空解码抓错误原文
+    dec = subprocess.run(["ffmpeg", "-v", "error", "-i", str(video), "-f", "null", "-"],
+                         capture_output=True, text=True, encoding="utf-8", errors="replace",
+                         timeout=600)
+    derr = (dec.stderr or "").strip().splitlines()
+    detail = desc + (f"；解码错误：{derr[0][:150]}" if derr else "；空解码无错误输出")
+    return False, None, detail
 
 
 def main():
@@ -146,14 +172,20 @@ def main():
                 continue
 
             # P09 表头 + 行数 + 时间戳
-            with open(meta_csv, newline="") as f:
+            # utf-8-sig：容忍 BOM（BOM 会让首列变成 ﻿pts_us(exp_end)）
+            with open(meta_csv, newline="", encoding="utf-8-sig", errors="replace") as f:
                 reader = csv.DictReader(f)
                 header = reader.fieldnames or []
                 missing_cols = [c for c in REQUIRED_COLUMNS if c not in header]
                 if missing_cols:
+                    # 采集证据：文件大小 + 首两行原文 + 分隔符形态，便于定位实际表头
+                    raw = meta_csv.read_text(encoding="utf-8-sig", errors="replace")
+                    preview = raw.splitlines()[:2]
+                    evidence = (f"文件 {meta_csv.stat().st_size} 字节；首行：{preview[0][:150] if preview else '（空文件）'}"
+                                + (f"；第二行：{preview[1][:80]}" if len(preview) > 1 else ""))
                     issue("P09", cname, "metainfo 表头",
-                          f"缺少必需列 {missing_cols}（现有列：{header[:8]}…）",
-                          "通常是固件升级改了列名，需同步转换器")
+                          f"缺少必需列 {missing_cols}（识别到 {len(header)} 列）。{evidence}",
+                          "通常是固件升级改了列名，或文件为空/非逗号分隔，需与转换器核对")
                     n_rows, ts_min, ts_max, neg_ts = 0, None, None, 0
                 else:
                     n_rows, ts_min, ts_max, neg_ts = 0, None, None, 0
