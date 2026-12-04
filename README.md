@@ -62,7 +62,7 @@ Linux deb 打包：在 Linux 环境执行 `npm run tauri build`，产物在 `src
 diagnostics/
   common/            dataset.py（数据集发现）/ contract.py（summary 契约）/ report.py（HTML 渲染）
   diag_*.py          10 个诊断脚本
-  aggregate.py       聚合 + 因果链规则 R1-R5
+  aggregate.py       聚合 + 因果链规则 R1-R10
   vendor/rgb_epipolar/  从 factory 仓库 vendored 的极线评估器（read_image 已改为 np.fromfile + cv2.imdecode，修复中文路径）
 repair_points.yaml   诊断点注册表（UI 列表与调度的单一数据源）
 design/              应用设计图与报告样板
@@ -72,4 +72,4 @@ src/, src-tauri/     Tauri 2 + Vue 3 壳
 
 ## 验证记录（qvrdataset_M117_1）
 
-因果链演示：time_alignment 发现 rgb-left/right 恒定偏移 33.04ms → epipolar 带 `left_offset_ms=33.036` 复跑，配对恢复 379/381、median 0.542px 通过，p95 22.5px 超标（静止帧救回、运动帧爆炸）→ rgb_sync 判定 δ=-24ms 真实曝光异步 → 按硬件不良处理。聚合报告命中 3 条因果链（R1 ESCALATED / R2 RESOLVED / R5 OPEN）。
+因果链演示：time_alignment 发现 rgb-left/right 恒定偏移 33.04ms → epipolar 带 `left_offset_ms=33.036` 复跑，配对恢复 379/381、median 0.542px 通过，p95 22.5px 超标（静止帧救回、运动帧爆炸）→ rgb_sync 判定 δ=-24ms 真实曝光异步 → 按硬件不良处理。聚合报告命中 5 条因果链（R1 ESCALATED / R2 RESOLVED / R5 OPEN / R6 OPEN / R7 OPEN）。
