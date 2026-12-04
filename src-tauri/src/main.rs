@@ -188,7 +188,21 @@ fn inspect_dataset(path: String) -> DatasetInfo {
                     matches!(ext.as_deref(), Some("mp4") | Some("avi") | Some("mov"))
                 })
             }).unwrap_or(false);
-            if has_video {
+            // E2 视频形态：CameraN/ 子目录内含 video.mp4；本目录或其下一层（clip_xxx）均可
+            let is_e2_dir = |d: &Path| {
+                std::fs::read_dir(d).ok().map(|rd| {
+                    rd.filter_map(|e| e.ok()).any(|e| {
+                        let p = e.path();
+                        p.is_dir()
+                            && p.file_name().map(|n| n.to_string_lossy().starts_with("Camera")).unwrap_or(false)
+                            && p.join("video.mp4").is_file()
+                    })
+                }).unwrap_or(false)
+            };
+            let is_e2 = is_e2_dir(root) || std::fs::read_dir(root).ok().map(|rd| {
+                rd.filter_map(|e| e.ok()).any(|e| e.path().is_dir() && is_e2_dir(&e.path()))
+            }).unwrap_or(false);
+            if has_video || is_e2 {
                 dtype = "e2_raw".to_string();
             }
         }

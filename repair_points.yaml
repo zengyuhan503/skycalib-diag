@@ -67,7 +67,7 @@ points:
     script: diag_e2_convert.py
     dataset_types: [qvr_dataset]
     description: 不跑真实转换，直接输出转换闸门拒绝原因（validate/preflight）
-    related_codes: [M02]  # e2_raw 视频类数据集的诊断见 e2_video
+    related_codes: [P08, M02]  # e2_raw 视频类数据集的诊断见 e2_video
 
   - id: image_quality
     name: 图像质量
@@ -100,7 +100,7 @@ points:
     script: diag_e2_video.py
     dataset_types: [e2_raw]
     description: e2_raw（SD卡视频形态）全链路预检：文件完整性、metainfo表头、视频截断、IMU断层、开头静止、时钟域重叠
-    related_codes: [P09, P12, P14, P15, P16, P17, P18, M100, M110]
+    related_codes: [P08, P09, P12, P14, P15, P16, P17, P18, M100, M110]  # P08=转换失败父码，子码见后
 
   - id: imu_static_bias
     name: IMU 静态偏置与噪声
