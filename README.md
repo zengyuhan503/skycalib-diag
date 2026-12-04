@@ -2,7 +2,7 @@
 
 针对标定原始数据集（factory qvrdataset）的问题发现与定位工具。每个诊断点独立运行、独立产出详细 HTML 报告，聚合层带因果链规则引擎。
 
-## 诊断点（10 个）
+## 诊断点（14 个）
 
 | 组 | id | 名称 | 判定内容 |
 |---|---|---|---|
@@ -10,12 +10,16 @@
 | | time_alignment | 全相机时间对齐矩阵 | 两两相位差矩阵、漂移曲线、可配对率、每相机 offset 建议 |
 | | rgb_sync | RGB 同步根因判定 | 区分时钟基准偏移（可配 offset）与真实曝光异步（硬件不良） |
 | | imu_timing | IMU 时序健康 | accel/gyro 断层定位、相机-IMU 时钟域重叠、开头静止段 |
+| | imu_static_bias | IMU 静态偏置与噪声 | 开头静止段实测陀螺/加速度零偏与噪声（初筛，精确值看标定复核） |
+| | imu_excitation | 运动激励充分性 | 各轴累计转角、角加速度峰值：旋转/角加速度激励可观性 |
 | | exposure_health | AEC / 曝光健康 | 曝光收敛、异常帧集合（跳过 AEC 启动段）、iso 顶格告警 |
 | 数据完整性 | integrity | 数据集体检 | MetaInfo 引用缺失、孤儿文件、PGM 校验、尺寸不符、负时间戳 |
 | | e2_convert | E2 转换诊断 | 不跑真实转换，直接输出转换闸门拒绝原因（validate/preflight 规则移植） |
 | 图像质量 | image_quality | 图像质量 | 黑帧/过曝/欠曝直方图、运动模糊 Laplacian 曲线 |
 | | board_coverage | 标定板覆盖 | 检测成功率曲线、apex 可见率、视野覆盖热力图 |
 | 几何 | epipolar | 极线检查（复验器） | 逐点极线误差、错误点集合、可视化；支持带 offset 复跑 |
+| | calib_audit | 标定结果复核 | device_calibration.xml + Calib.log 产线同源复核：内参RMS、联合RMS、IMU bias、检测率、双目基线/角度、焦距一致性（输入为标定结果目录） |
+| 运行环境 | env_check | 运行环境自检 | Python / numpy / opencv / ffmpeg / ffprobe / 磁盘空间（P18 前置检查） |
 
 ## CLI 用法
 

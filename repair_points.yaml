@@ -9,6 +9,8 @@ groups:
     name: 图像质量
   - id: geometry
     name: 几何
+  - id: env
+    name: 运行环境
 
 points:
   - id: frame_drops
@@ -92,3 +94,35 @@ points:
     description: 逐点极线误差、错误点集合、可视化；支持带 offset 复跑
     related_codes: [M114, M115, M116, M117, M118]
     requires_calibration: true
+
+  - id: imu_static_bias
+    name: IMU 静态偏置与噪声
+    group: timing
+    script: diag_imu_static.py
+    dataset_types: [qvr_dataset]
+    description: 用开头静止段直接实测陀螺/加速度零偏与噪声（初筛，精确值以标定复核为准）
+    related_codes: [M13, M14, M103, P15]
+
+  - id: imu_excitation
+    name: 运动激励充分性
+    group: timing
+    script: diag_imu_excitation.py
+    dataset_types: [qvr_dataset]
+    description: 各轴累计转角、角加速度峰值：判定旋转/角加速度激励是否满足标定可观性
+    related_codes: [M105, M107]
+
+  - id: calib_audit
+    name: 标定结果复核
+    group: geometry
+    script: diag_calib_audit.py
+    dataset_types: [calib_result]
+    description: 对 device_calibration.xml + Calib.log 做产线同源复核：内参RMS、联合RMS、IMU bias、检测率、双目基线/角度、焦距一致性
+    related_codes: [M03, M10, M11, M12, M13, M14, M15, M16, M17, M18, M19, M20, M42, M43, M70, M71, M72, M73, M86, M87, M88, M89, M90, M91, M92, M93, M94, M95, M96, M97, M103]
+
+  - id: env_check
+    name: 运行环境自检
+    group: env
+    script: diag_env_check.py
+    dataset_types: [qvr_dataset, e2_raw, wrist_raw, calib_result, unknown]
+    description: Python / numpy / opencv / ffmpeg / ffprobe / 磁盘空间（P18 视频解码环境异常的前置检查）
+    related_codes: [P18, X03, X01]

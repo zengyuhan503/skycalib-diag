@@ -178,6 +178,9 @@ fn inspect_dataset(path: String) -> DatasetInfo {
             if captures.is_empty() {
                 captures.push(root.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default());
             }
+        } else if root.join("device_calibration.xml").is_file() {
+            // 标定结果目录（无采集会话，仅 device_calibration.xml [+ Calib.log]）
+            dtype = "calib_result".to_string();
         } else {
             let has_video = std::fs::read_dir(root).ok().map(|rd| {
                 rd.filter_map(|e| e.ok()).any(|e| {

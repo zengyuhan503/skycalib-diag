@@ -56,6 +56,11 @@ cargo check          # 在 src-tauri 目录做编译验证
 ### Vendored 代码
 
 `diagnostics/vendor/rgb_epipolar/` 是从 factory 仓库 vendored 的极线评估器，`read_image` 已改为 `np.fromfile + cv2.imdecode` 以支持中文路径——不要回退成 `cv2.imread`。
+`diagnostics/vendor/parse_calib/` 是从 factory 仓库（`factory-skycalib-tauri/src-tauri/resources/CheckResult/parse_calib.py`）vendored 的标定结果解析器，`calib_audit` 诊断点包装它；阈值（RMS/基线/bias 等）与产线同源，上游更新时需同步。其退出码 20-32 到错误码的映射在 `diag_calib_audit.py` 的 `EXIT_MAP`。
+
+错误码全集（173 个，J/P/M/B/S/W/X/Z 八类）在 `../factory-skycalib-tauri/docs/error_codes.yaml`；每个诊断点的 `related_codes` 应对齐该文件。
+
+数据集类型除 `qvr_dataset` 外还有 `calib_result`（含 device_calibration.xml 的标定结果目录，Rust `inspect_dataset` 识别），`calib_audit` 只对它可用。
 
 ## 参考
 

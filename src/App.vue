@@ -96,7 +96,9 @@ const doneCount = ref(0);
 const reportDir = ref("");
 const aggregateSummary = ref<PointSummary | null>(null);
 
-const dtypeLabel = computed(() => datasetInfo.value?.dtype === "qvr_dataset" ? "qvrdataset" : (datasetInfo.value?.dtype || "未知"));
+const dtypeLabel = computed(() => ({
+  qvr_dataset: "qvrdataset", calib_result: "标定结果", e2_raw: "E2 原始", wrist_raw: "腕部原始",
+}[datasetInfo.value?.dtype || ""] || datasetInfo.value?.dtype || "未知"));
 const summariesList = computed(() => Array.from(summaries.values()));
 const progress = computed(() => selected.size ? Math.round(doneCount.value / selected.size * 100) : 0);
 const canRun = computed(() => !running.value && dataset.value && selected.size > 0);
