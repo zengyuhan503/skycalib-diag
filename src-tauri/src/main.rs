@@ -141,6 +141,35 @@ fn get_registry(app: tauri::AppHandle) -> Result<Registry, String> {
     serde_yaml::from_str(&text).map_err(|e| format!("解析注册表失败: {}", e))
 }
 
+// E2 视频形态：目录直接含 CameraN/（内含 video.mp4）
+fn is_e2_dir(d: &Path) -> bool {
+    std::fs::read_dir(d).ok().map(|rd| {
+        rd.filter_map(|e| e.ok()).any(|e| {
+            let p = e.path();
+            p.is_dir()
+                && p.file_name().map(|n| n.to_string_lossy().starts_with("Camera")).unwrap_or(false)
+                && p.join("video.mp4").is_file()
+        })
+    }).unwrap_or(false)
+}
+
+// 递归下钻（最多 3 层）寻找 E2 结构：
+// raw_xxx/e2calibdataset/clip_001/Camera0/video.mp4 这种嵌套也认
+fn find_e2_structure(d: &Path, depth: u32) -> bool {
+    if is_e2_dir(d) {
+        return true;
+    }
+    if depth >= 3 {
+        return false;
+    }
+    std::fs::read_dir(d).ok().map(|rd| {
+        rd.filter_map(|e| e.ok()).any(|e| {
+            let p = e.path();
+            p.is_dir() && find_e2_structure(&p, depth + 1)
+        })
+    }).unwrap_or(false)
+}
+
 #[tauri::command]
 fn inspect_dataset(path: String) -> DatasetInfo {
     let root = Path::new(&path);
@@ -188,21 +217,8 @@ fn inspect_dataset(path: String) -> DatasetInfo {
                     matches!(ext.as_deref(), Some("mp4") | Some("avi") | Some("mov"))
                 })
             }).unwrap_or(false);
-            // E2 视频形态：CameraN/ 子目录内含 video.mp4；本目录或其下一层（clip_xxx）均可
-            let is_e2_dir = |d: &Path| {
-                std::fs::read_dir(d).ok().map(|rd| {
-                    rd.filter_map(|e| e.ok()).any(|e| {
-                        let p = e.path();
-                        p.is_dir()
-                            && p.file_name().map(|n| n.to_string_lossy().starts_with("Camera")).unwrap_or(false)
-                            && p.join("video.mp4").is_file()
-                    })
-                }).unwrap_or(false)
-            };
-            let is_e2 = is_e2_dir(root) || std::fs::read_dir(root).ok().map(|rd| {
-                rd.filter_map(|e| e.ok()).any(|e| e.path().is_dir() && is_e2_dir(&e.path()))
-            }).unwrap_or(false);
-            if has_video || is_e2 {
+            // E2 视频形态：本目录或下钻 3 层内的 CameraN/video.mp4 结构
+            if has_video || find_e2_structure(root, 0) {
                 dtype = "e2_raw".to_string();
             }
         }

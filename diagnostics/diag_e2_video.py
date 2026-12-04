@@ -89,19 +89,27 @@ def main():
         return sorted(p for p in d.iterdir()
                       if p.is_dir() and re.match(r"Camera\d+", p.name)) if d.is_dir() else []
 
-    # 两级形态兼容：root 直接含 CameraN，或 root 为 e2calibdataset 含多个 clip_xxx
-    clips = []
-    if cam_dirs_of(root):
-        clips.append((root.name, root, cam_dirs_of(root)))
-    elif root.is_dir():
-        for sub in sorted(root.iterdir()):
-            cams = cam_dirs_of(sub)
-            if cams:
-                clips.append((sub.name, sub, cams))
+    # 多级形态兼容（最多下钻 3 层）：
+    #   clip_001/CameraN            直接选 clip
+    #   e2calibdataset/clip_001     选 e2calibdataset
+    #   raw_xxx/e2calibdataset/clip_001  选拉取结果目录
+    def find_clips(d: Path, prefix: str = "", depth: int = 0):
+        cams = cam_dirs_of(d)
+        if cams:
+            return [(prefix + d.name, d, cams)]
+        if depth >= 3 or not d.is_dir():
+            return []
+        out = []
+        for sub in sorted(d.iterdir()):
+            if sub.is_dir():
+                out.extend(find_clips(sub, prefix + d.name + "/" if prefix or depth else "", depth + 1))
+        return out
+
+    clips = find_clips(root)
     if not clips:
         summary.error("DATASET_NOT_FOUND",
                       "未找到 CameraN 目录；本诊断点面向 e2_raw（SD 卡视频形态）数据集，"
-                      "请选择含 Camera0/Camera1/Sensors 的 clip 目录或其上一层 e2calibdataset 目录")
+                      "可选 clip 目录（含 Camera0/Camera1/Sensors）、e2calibdataset 目录或 raw_xxx 拉取结果目录")
         summary.write(args.output)
         render_report("E2 视频数据集诊断", summary, [], args.output)
         return summary.exit_code
