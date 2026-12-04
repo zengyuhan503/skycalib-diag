@@ -10,7 +10,9 @@
 
 退出码: 0=PASS, 1=FAIL, 2=INSUFFICIENT_DATA/ERROR
 """
+import bisect
 import json
+import statistics
 import subprocess
 import sys
 from pathlib import Path
@@ -41,6 +43,134 @@ def rgb_capture(caps, capture_arg=None):
         if left and right:
             return cap
     return None
+
+
+def pairing_root_cause(cap, left_off_ms, right_off_ms, max_gap_ms):
+    """TIMESTAMP_PAIRING_FAILED 时复算左右时间戳最近邻相位差，给出形态分类。
+
+    最近邻相位差在偏移超过半个帧周期时会出现混叠（配到相邻帧，差值按帧周期跳变），
+    因此先做一轮全局对齐再评估残差：残差收敛 = 恒定偏移（offset 可修）；
+    残差仍单调变化 = 时钟漂移；其余 = 丢帧/跳变。
+    """
+    left, right = ds.rgb_streams(cap)
+    lt = [f.timestamp + left_off_ms * 1e6 for f in left.frames]
+    rt = sorted(f.timestamp + right_off_ms * 1e6 for f in right.frames)
+    if not lt or not rt:
+        return None
+
+    def nearest_gaps(rt_seq):
+        out = []
+        for t in lt:
+            i = bisect.bisect_left(rt_seq, t)
+            cands = [(rt_seq[j] - t) / 1e6 for j in (i - 1, i) if 0 <= j < len(rt_seq)]
+            if cands:
+                out.append(min(cands, key=abs))
+        return out
+
+    gaps = nearest_gaps(rt)
+    if not gaps:
+        return None
+    stable = gaps[len(gaps) // 20:] if len(gaps) > 20 else gaps
+    med = statistics.median(stable)
+
+    # 一轮全局对齐，消除混叠后看残差
+    rt_aligned = [t - med * 1e6 for t in rt]
+    gaps2 = nearest_gaps(rt_aligned)
+    stable2 = gaps2[len(gaps2) // 20:] if len(gaps2) > 20 else gaps2
+    resid_med = statistics.median(stable2)
+    total_offset = med + resid_med
+    res_ok = sum(1 for v in stable2 if abs(v) <= 2.0)
+    res_ratio = res_ok / len(stable2)
+    bad_n = len(stable2) - res_ok
+    resid_min, resid_max = min(stable2), max(stable2)
+    half = len(stable2) // 2
+    drift = (statistics.median(stable2[half:]) - statistics.median(stable2[:half])) if half else 0.0
+
+    # 帧周期（左相机相邻帧间隔中位）
+    li = [(lt[i + 1] - lt[i]) / 1e6 for i in range(len(lt) - 1)]
+    frame_period = statistics.median(li) if li else 0.0
+
+    # 应用当前 offset 后有多少帧能配上对
+    within = sum(1 for g in gaps if abs(g) <= max_gap_ms)
+
+    if res_ratio >= 0.95 and abs(drift) <= 1.0:
+        tail = (f"另有 {bad_n} 帧残差偏大（疑似局部丢帧段），不影响整体判定。"
+                if bad_n else "")
+        shape = "恒定时钟基准偏移"
+        shape_desc = (
+            f"全局对齐 {total_offset:.2f}ms 后，{res_ratio * 100:.1f}% 帧的残差收敛到 ±2ms 内："
+            "左右相机各自计时正常，只是时钟零点不同。这属于**软件可修**问题——"
+            f"配置 right_offset_ms={-total_offset:.3f} 后重测即可配对。{tail}"
+            "（报告头部的相位差范围偏宽是最近邻配对的混叠现象：偏移超过半个帧周期时，"
+            "左帧会配到相邻右帧，差值按帧周期跳变，并不代表时钟不稳。）"
+        )
+        action = ("按建议值配置 offset 重跑本诊断点；若配对恢复但极线误差反而异常，"
+                  f"说明 offset 存在 ±k×帧周期（{frame_period:.2f}ms）的整帧歧义，"
+                  "可尝试建议值 ±一个帧周期；重跑后若极线仍大面积超标，再跑「RGB 同步根因判定」。")
+    elif abs(drift) > 2.0:
+        shape = "时钟漂移（相位差随时间单调变化）"
+        shape_desc = (
+            f"按中位偏移 {med:.2f}ms 全局对齐后，残差仍从前半段到后半段漂移 {drift:+.2f}ms"
+            f"（残差范围 {resid_min:.2f}~{resid_max:.2f}ms）。"
+            "这不是固定零点差，而是两边时钟**走得不一样快**（不同源时钟/晶振偏差），"
+            "任何固定 offset 都只能救回一部分帧。"
+        )
+        action = "先跑「全相机时间对齐矩阵」看漂移曲线与每相机 offset；再跑「RGB 同步根因判定」确认是否硬件异步。"
+    else:
+        shape = "相位差跳变/抖动（非恒定）"
+        shape_desc = (
+            f"全局对齐后仍有 {bad_n}/{len(stable2)} 帧残差超过 ±2ms"
+            f"（残差范围 {resid_min:.2f}~{resid_max:.2f}ms）但无明显单调漂移。"
+            "常见原因：丢帧导致最近邻配错（右序列缺帧时，左帧会配到相邻帧，"
+            "相位差按帧周期跳变）、或打时间戳环节异常。"
+        )
+        action = "先跑「丢帧三层分析」确认右相机是否丢帧；再跑「全相机时间对齐矩阵」看相位差曲线形态。"
+
+    return {
+        "n_left": len(lt), "n_right": len(rt),
+        "median_ms": med, "min_ms": min(stable), "max_ms": max(stable),
+        "resid_min_ms": resid_min, "resid_max_ms": resid_max,
+        "res_ratio": res_ratio, "res_bad_n": bad_n,
+        "drift_ms": drift,
+        "frame_period_ms": frame_period,
+        "within_threshold": within,
+        "suggested_right_offset_ms": round(-total_offset, 3),
+        "shape": shape, "shape_desc": shape_desc, "action": action,
+    }
+
+
+def pairing_section(rc, max_gap_ms):
+    """生成「为什么左右相机配不上对」详细解读 HTML。"""
+    if rc is None:
+        return ""
+    return (
+        "<div class='card'><h2>为什么左右相机配不上对（根因分析）</h2>"
+        "<h3>配对机制</h3><p>极线检查需要左右相机<strong>同一瞬间</strong>的图像各一张。"
+        f"算法对每个左帧在右序列中找时间戳最近的帧，差值 ≤ {max_gap_ms}ms 才记为一对；"
+        f"本次实测左右时间戳系统性相差约 {abs(rc['median_ms']):.1f}ms，远超阈值，"
+        f"因此 {rc['within_threshold']}/{rc['n_left']} 对满足条件，后续检测与几何验算全部无法执行"
+        "（这就是 median/p95 显示「—」的原因：不是误差超标，是根本没算出来）。</p>"
+        "<h3>实测相位差（应用当前偏移后）</h3>" + data_table([
+            {"统计量": "相位差中位（R-L）", "值": f"{rc['median_ms']:.2f} ms"},
+            {"统计量": "稳定段范围（min~max，含混叠）", "值": f"{rc['min_ms']:.2f} ~ {rc['max_ms']:.2f} ms"},
+            {"统计量": "全局对齐后残差", "值": f"{rc['res_ratio']*100:.1f}% 帧 ≤±2ms"
+                                                f"（异常 {rc['res_bad_n']} 帧，范围 {rc['resid_min_ms']:.2f}~{rc['resid_max_ms']:.2f} ms）"},
+            {"统计量": "前半→后半漂移量", "值": f"{rc['drift_ms']:+.2f} ms"},
+            {"统计量": "左相机帧周期（参考）", "值": f"{rc['frame_period_ms']:.2f} ms"},
+            {"统计量": "建议 right_offset_ms", "值": f"{rc['suggested_right_offset_ms']:.3f}"},
+        ]) +
+        f"<h3>形态判定：{rc['shape']}</h3><p>{rc['shape_desc']}</p>"
+        "<h3>不匹配的常见成因对照</h3>" + data_table([
+            {"成因": "时钟基准偏移（零点不同）", "相位差形态": "恒定值（一条平线）", "能否软件修复": "能，配 offset"},
+            {"成因": "时钟漂移（两时钟走速不同）", "相位差形态": "随时间单调倾斜", "能否软件修复": "不能，固定 offset 只救部分帧"},
+            {"成因": "右相机丢帧", "相位差形态": "按帧周期跳变", "能否软件修复": "补帧不可行，需查丢帧根因"},
+            {"成因": "真实触发不同步（硬件）", "相位差形态": "配 offset 后仍随机超标", "能否软件修复": "不能，按硬件不良处理"},
+        ]) +
+        f"<h3>处理路径</h3><p>{rc['action']}</p>"
+        "<p>诊断点分工：<b>全相机时间对齐矩阵</b>（time_alignment）看相位差曲线与漂移趋势、给出每相机 offset；"
+        "<b>RGB 同步根因判定</b>（rgb_sync）区分「时钟基准偏移」与「真实曝光异步」；"
+        "<b>丢帧三层分析</b>（frame_drops）排查帧缺失导致的配对跳变。</p></div>"
+    )
 
 
 def main():
@@ -156,7 +286,18 @@ def main():
     def fmt(v, digits=3):
         return f"{v:.{digits}f}" if isinstance(v, (int, float)) else ("—" if v is None else str(v))
 
-    sections = [
+    sections = []
+    # 配对失败时：根因解读放在最前面
+    if diagnosis.get("reason_code") == "TIMESTAMP_PAIRING_FAILED":
+        rc = pairing_root_cause(cap, args.left_offset_ms, args.right_offset_ms, args.max_time_gap_ms)
+        if rc:
+            sections.append(pairing_section(rc, args.max_time_gap_ms))
+            summary.suggestion = rc["action"]
+            summary.stats["pairing_shape"] = rc["shape"]
+            summary.stats["phase_drift_ms"] = round(rc["drift_ms"], 3)
+            summary.stats["phase_resid_bad_frames"] = rc["res_bad_n"]
+
+    sections += [
         "<div class='card'><h2>本次实际数据</h2>" + kv_table([
             ("采集会话", cap.path.name),
             ("标定 XML", cal.name),
