@@ -79,7 +79,7 @@ struct DoneEvent {
 
 fn repo_root(app: &tauri::AppHandle) -> PathBuf {
     // 生产：资源目录；开发：仓库根（src-tauri 上一级）
-    let res = app.path_resolver().app_resource_dir();
+    let res = app.path_resolver().resource_dir();
     if let Some(r) = &res {
         if r.join("repair_points.yaml").exists() {
             return r.clone();
@@ -323,31 +323,28 @@ fn chrono_like_timestamp() -> String {
         .map(|d| d.as_secs())
         .unwrap_or(0);
     let secs = now;
-    let (mut y, mut m, mut d, mut h, mut mi, s) = (1970, 1, 1, 0, 0, 0);
     // 简化：用本地时间偏移（Asia/Shanghai 场景够用；打包环境为产线本地时区）
     let tz_offset = std::env::var("TZ_OFFSET_SECS").ok().and_then(|v| v.parse::<i64>().ok()).unwrap_or(28800);
     let local = (secs as i64 + tz_offset) as u64;
     let days = local / 86400;
     let rem = local % 86400;
-    h = (rem / 3600) as u32;
-    mi = ((rem % 3600) / 60) as u32;
+    let h = (rem / 3600) as u32;
+    let mi = ((rem % 3600) / 60) as u32;
     let sec = (rem % 60) as u32;
     // 天数转日期（简化算法）
     let mut days_left = days as i64;
-    y = 1970;
+    let mut y = 1970;
     loop {
         let year_days = if (y % 4 == 0 && y % 100 != 0) || y % 400 == 0 { 366 } else { 365 };
         if days_left >= year_days { days_left -= year_days; y += 1; } else { break; }
     }
     let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
     let months = [31, if leap { 29 } else { 28 }, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-    m = 1;
+    let mut m = 1;
     for md in months {
         if days_left >= md { days_left -= md; m += 1; } else { break; }
     }
-    d = days_left + 1;
-    let _ = mi;
-    let _ = s;
+    let d = days_left + 1;
     format!("{:04}{:02}{:02}_{:02}{:02}{:02}", y, m, d, h, mi, sec)
 }
 
