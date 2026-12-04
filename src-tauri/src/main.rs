@@ -49,7 +49,6 @@ struct DatasetInfo {
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
-#[serde(rename_all = "camelCase")]
 struct PointSummary {
     point_id: String,
     status: String,

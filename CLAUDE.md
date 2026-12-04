@@ -50,7 +50,7 @@ cargo check          # 在 src-tauri 目录做编译验证
 
 - `src-tauri/src/main.rs` 包含全部后端逻辑：读注册表、识别数据集类型、用 `Command` 调 Python 跑诊断脚本、跑 aggregate.py、解析结果。
 - 前后端通信：`invoke` 命令（get_registry / inspect_dataset / run_diagnostics / open_path / python_check）+ 事件 `diag:point`（每点进度，phase: started/completed/failed）和 `diag:done`（汇总）。
-- 前端调用封装在 `src/services/commands.ts`；`PointSummary` 的 TS/Rust 类型是 summary.json 契约的镜像（camelCase），三方需保持一致。
+- 前端调用封装在 `src/services/commands.ts`；`PointSummary` 的 TS/Rust 类型是 summary.json 契约的镜像（保持 snake_case，不要在 serde 上加 `rename_all = "camelCase"`，否则前端字段全为 undefined），三方需保持一致。
 - Windows 下解释器为 `python`，其他平台 `python3`（main.rs `python_exe()`）。
 
 ### Vendored 代码
