@@ -89,7 +89,21 @@ fn repo_root(app: &tauri::AppHandle) -> PathBuf {
         .ok()
         .and_then(|p| p.parent().map(|p| p.to_path_buf()))
         .unwrap_or_default();
-    for cand in [exe_dir.join(".."), exe_dir.join("../.."), std::env::current_dir().unwrap_or_default()] {
+    let mut cands: Vec<PathBuf> = Vec::new();
+    // 编译期清单目录（src-tauri）上一级 = 仓库根，开发模式下最可靠
+    if let Some(manifest) = option_env!("CARGO_MANIFEST_DIR") {
+        cands.push(Path::new(manifest).join(".."));
+    }
+    cands.extend([
+        exe_dir.join(".."),        // target/
+        exe_dir.join("../.."),     // src-tauri/
+        exe_dir.join("../../.."),  // 仓库根
+    ]);
+    if let Ok(cwd) = std::env::current_dir() {
+        cands.push(cwd.clone());
+        cands.push(cwd.join("..")); // cargo tauri dev 的 cwd 是 src-tauri
+    }
+    for cand in cands {
         if cand.join("repair_points.yaml").exists() {
             return cand;
         }
